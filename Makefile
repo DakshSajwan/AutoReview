@@ -1,11 +1,12 @@
 PYTHON ?= python3.12
 VENV ?= .venv
+PYTHON_VENV := $(VENV)/bin/python
 PIP := $(VENV)/bin/pip
 PYTEST := $(VENV)/bin/pytest
 RUFF := $(VENV)/bin/ruff
 GUNICORN := $(VENV)/bin/gunicorn
 
-.PHONY: install run test lint eval docker-up
+.PHONY: install run test lint eval docker-up try-llm
 
 install:
 	@test -d $(VENV) || $(PYTHON) -m venv $(VENV)
@@ -27,3 +28,6 @@ eval:
 
 docker-up:
 	docker compose up --build
+
+try-llm:
+	$(PYTHON_VENV) scripts/try_llm.py

@@ -19,6 +19,10 @@ MODULES = [
     "autoreview.worker",
     "autoreview.storage",
     "autoreview.llm",
+    "autoreview.llm.base",
+    "autoreview.llm.factory",
+    "autoreview.llm.fake",
+    "autoreview.llm.gemini",
     "autoreview.dashboard",
     "eval",
 ]

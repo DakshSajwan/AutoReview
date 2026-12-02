@@ -7,6 +7,11 @@ A GitHub webhook bot that reviews pull requests with an LLM.
 - Environment configuration validation (`autoreview/config.py`)
 - Flask application factory (`autoreview/app.py`) with `GET /healthz`
 - GitHub webhook receiver (`autoreview/webhook.py`) with `POST /webhook` (HMAC-SHA256 verification, event/action filtering, delivery deduplication) and bounded `ThreadPoolExecutor(max_workers=2)` worker stub (`autoreview/worker.py`)
+- GitHub REST client (`autoreview/github_client.py`) with paginated PR file fetching, review posting, `Retry-After` / exponential backoff retries, and 422 invalid-line fallback
+- Unified diff parser and file filter (`autoreview/diff_parser.py`) mapping right-side line numbers, annotating patches for LLM prompts, and skipping lockfiles, binaries, vendored/generated paths, deleted files, and oversized diffs
+- Structured review schemas (`autoreview/models.py`), prompt-injection-hardened review prompts (`autoreview/prompts.py`), and LLM client layer (`autoreview/llm/` with `FakeLLM`, `GeminiLLM` via `google-genai` Interactions API with jittered retries + optional fallback model, and `create_llm_client` factory)
+- PR review orchestrator (`autoreview/reviewer.py`) filtering severity/lines and marking failed LLM calls as `not reviewed` in PR summaries
+- Manual LLM smoke test (`scripts/try_llm.py` / `make try-llm`)
 
 ## Setup
 
@@ -56,6 +61,7 @@ See [`.env.example`](.env.example) for all supported variables:
 - `LLM_PROVIDER`: `gemini`, `anthropic`, or `fake`
 - `LLM_API_KEY`: LLM provider API key (required unless `LLM_PROVIDER=fake`)
 - `LLM_MODEL`: LLM model identifier (required unless `LLM_PROVIDER=fake`)
+- `LLM_FALLBACK_MODEL`: Optional fallback model used once if the primary model fails with 503/429/timeout
 - `DATABASE_URL`: SQLAlchemy database URL (default: `sqlite:///data/autoreview.db`)
 - `MAX_FILES_PER_REVIEW`: Max files per review (default: `25`)
 - `MAX_PATCH_LINES`: Max diff lines per review (default: `600`)

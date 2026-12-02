@@ -35,6 +35,7 @@ class AppConfig(BaseModel):
     llm_provider: LLMProvider = "gemini"
     llm_api_key: str = Field(default="", repr=False)
     llm_model: str = ""
+    llm_fallback_model: str | None = None
     database_url: str = "sqlite:///data/autoreview.db"
     max_files_per_review: int = Field(default=25, gt=0)
     max_patch_lines: int = Field(default=600, gt=0)
@@ -57,9 +58,9 @@ class AppConfig(BaseModel):
             return value.strip().lower()
         return value
 
-    @field_validator("dashboard_password", mode="before")
+    @field_validator("dashboard_password", "llm_fallback_model", mode="before")
     @classmethod
-    def _empty_password_to_none(cls, value: object) -> object:
+    def _empty_optional_str_to_none(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():
             return None
         return value
@@ -128,6 +129,7 @@ def load_config(
         ("GITHUB_WEBHOOK_SECRET", "github_webhook_secret"),
         ("LLM_API_KEY", "llm_api_key"),
         ("LLM_MODEL", "llm_model"),
+        ("LLM_FALLBACK_MODEL", "llm_fallback_model"),
         ("DATABASE_URL", "database_url"),
         ("MAX_FILES_PER_REVIEW", "max_files_per_review"),
         ("MAX_PATCH_LINES", "max_patch_lines"),

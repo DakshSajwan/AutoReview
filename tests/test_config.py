@@ -91,6 +91,19 @@ def test_load_config_blank_dashboard_password_is_none() -> None:
     assert config.dashboard_password is None
 
 
+def test_load_config_fallback_model_is_optional_with_no_default() -> None:
+    default_cfg = load_config({"LLM_PROVIDER": "fake"})
+    assert default_cfg.llm_fallback_model is None
+
+    blank_cfg = load_config({"LLM_PROVIDER": "fake", "LLM_FALLBACK_MODEL": "  "})
+    assert blank_cfg.llm_fallback_model is None
+
+    set_cfg = load_config(
+        {"LLM_PROVIDER": "fake", "LLM_FALLBACK_MODEL": "gemini-3.5-flash-lite"}
+    )
+    assert set_cfg.llm_fallback_model == "gemini-3.5-flash-lite"
+
+
 @pytest.mark.parametrize(
     "overrides",
     [
