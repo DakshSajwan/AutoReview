@@ -4,7 +4,9 @@ A GitHub webhook bot that reviews pull requests with an LLM.
 
 ## Current Status
 
-Project scaffold with environment configuration validation (`autoreview/config.py`) and a minimal Flask application factory (`autoreview/app.py`) exposing `GET /healthz`.
+- Environment configuration validation (`autoreview/config.py`)
+- Flask application factory (`autoreview/app.py`) with `GET /healthz`
+- GitHub webhook receiver (`autoreview/webhook.py`) with `POST /webhook` (HMAC-SHA256 verification, event/action filtering, delivery deduplication) and bounded `ThreadPoolExecutor(max_workers=2)` worker stub (`autoreview/worker.py`)
 
 ## Setup
 
