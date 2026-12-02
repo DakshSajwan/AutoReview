@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Review Not Found · AutoReview{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb">
+  <a href="{{ url_for('dashboard.index') }}">← Back to Dashboard</a>
+</nav>
+
+<section class="card empty-state">
+  <div class="empty-icon" aria-hidden="true">❓</div>
+  <h1>Review #{{ review_id }} not found</h1>
+  <p>No review record with ID {{ review_id }} exists in storage.</p>
+  <a class="btn-primary" href="{{ url_for('dashboard.index') }}">Return to Dashboard</a>
+</section>
+{% endblock %}

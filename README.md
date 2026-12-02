@@ -11,8 +11,10 @@ A GitHub webhook bot that reviews pull requests with an LLM.
 - Unified diff parser and file filter (`autoreview/diff_parser.py`) mapping right-side line numbers, annotating patches for LLM prompts, and skipping lockfiles, binaries, vendored/generated paths, deleted files, and oversized diffs
 - Structured review schemas (`autoreview/models.py`), prompt-injection-hardened review prompts (`autoreview/prompts.py`), and LLM client layer (`autoreview/llm/` with `FakeLLM`, `GeminiLLM` via `google-genai` Interactions API with jittered retries + optional fallback model, and `create_llm_client` factory)
 - PR review orchestrator (`autoreview/reviewer.py`) with bounded concurrent per-file LLM execution, right-side line filtering, severity thresholding, same-line deduplication, severity/file/line sorting, 30-comment inline cap with overflow in the summary, emoji/collapsible suggestion formatting, and model/duration footers
-- Background review pipeline (`autoreview/worker.py`) connecting GitHub PR file fetching, LLM review, `head_sha` idempotency, review posting, uncaught-exception isolation, and persistence via `ReviewStorage` (`autoreview/storage.py` in-memory stub)
-- Manual LLM smoke test (`scripts/try_llm.py` / `make try-llm`)
+- Background review pipeline (`autoreview/worker.py`) connecting GitHub PR file fetching, LLM review, `head_sha` idempotency, review posting, and uncaught-exception isolation
+- SQLAlchemy 2.0 SQLite persistence (`autoreview/storage.py`) with auto-created data directory, WAL mode, `reviews`/`findings` tables, and dashboard aggregation queries
+- Web analytics dashboard (`autoreview/dashboard/`) with `GET /` (KPIs, Chart.js severity/category charts, top repos, recent reviews), `GET /review/<id>`, `GET /api/stats`, repo/date-range filters, light/dark theme, and optional HTTP Basic Auth (`DASHBOARD_PASSWORD`)
+- Demo database seeder (`scripts/seed_demo.py` / `make seed`) and manual LLM smoke test (`scripts/try_llm.py` / `make try-llm`)
 
 ## Setup
 
@@ -27,9 +29,10 @@ For local runs without external credentials, set `LLM_PROVIDER=fake` in `.env` (
 
 ## Usage
 
-Run the server:
+Run the server (optionally seed 60 demo reviews first):
 
 ```bash
+make seed
 LLM_PROVIDER=fake make run
 ```
 
@@ -57,15 +60,17 @@ make docker-up
 
 See [`.env.example`](.env.example) for all supported variables:
 
-- `GITHUB_TOKEN`: GitHub token for reading PRs and posting reviews (required unless `LLM_PROVIDER=fake`)
-- `GITHUB_WEBHOOK_SECRET`: GitHub webhook HMAC secret (required unless `LLM_PROVIDER=fake`)
-- `LLM_PROVIDER`: `gemini`, `anthropic`, or `fake`
-- `LLM_API_KEY`: LLM provider API key (required unless `LLM_PROVIDER=fake`)
-- `LLM_MODEL`: LLM model identifier (required unless `LLM_PROVIDER=fake`)
-- `LLM_FALLBACK_MODEL`: Optional fallback model used once if the primary model fails with 503/429/timeout
-- `DATABASE_URL`: SQLAlchemy database URL (default: `sqlite:///data/autoreview.db`)
-- `MAX_FILES_PER_REVIEW`: Max files per review (default: `25`)
-- `MAX_PATCH_LINES`: Max diff lines per review (default: `600`)
-- `MIN_SEVERITY_TO_POST`: Minimum severity to post (default: `minor`)
-- `DASHBOARD_PASSWORD`: Optional password for dashboard access
-- `LOG_LEVEL`: Logging level (default: `INFO`)
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `GITHUB_TOKEN` | For `POST /webhook` | — | GitHub PAT or installation token (`pull_requests:write`). Optional at startup; without it the dashboard (`/`) and `/healthz` still run while `POST /webhook` returns `503`. |
+| `GITHUB_WEBHOOK_SECRET` | For `POST /webhook` | — | Shared HMAC-SHA256 secret for GitHub webhook verification. Optional at startup; without it `POST /webhook` returns `503`. |
+| `LLM_PROVIDER` | Yes | `gemini` (`.env.example`) | LLM backend: `gemini`, `anthropic`, or `fake`. |
+| `LLM_API_KEY` | Unless `LLM_PROVIDER=fake` | — | API key for the chosen LLM provider. |
+| `LLM_MODEL` | Unless `LLM_PROVIDER=fake` | `gemini-4-hydrogen` (`.env.example`) | Primary model identifier. |
+| `LLM_FALLBACK_MODEL` | No | — | Optional fallback model used once if the primary model fails with `503`/`429`/timeout. |
+| `DATABASE_URL` | No | `sqlite:///data/autoreview.db` | SQLAlchemy database URL. |
+| `MAX_FILES_PER_REVIEW` | No | `25` | Maximum number of files reviewed per pull request. |
+| `MAX_PATCH_LINES` | No | `600` | Maximum diff patch lines per file sent to the LLM. |
+| `MIN_SEVERITY_TO_POST` | No | `minor` | Minimum severity threshold to post (`critical`, `major`, `minor`, `nit`, `info`). |
+| `DASHBOARD_PASSWORD` | No | — | Optional HTTP Basic Auth password protecting dashboard routes (`/`, `/review/<id>`, `/api/stats`). |
+| `LOG_LEVEL` | No | `INFO` | Logging verbosity (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`). |

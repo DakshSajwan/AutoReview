@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 import pytest
 
 from autoreview.config import ConfigError, load_config
@@ -12,28 +14,91 @@ def test_load_config_fails_fast_when_empty() -> None:
         load_config({})
 
     message = str(exc_info.value)
-    for var_name in (
-        "LLM_PROVIDER",
-        "GITHUB_TOKEN",
-        "GITHUB_WEBHOOK_SECRET",
-        "LLM_API_KEY",
-        "LLM_MODEL",
-    ):
+    for var_name in ("LLM_PROVIDER", "LLM_API_KEY", "LLM_MODEL"):
         assert var_name in message
+    assert "GITHUB_TOKEN" not in message
+    assert "GITHUB_WEBHOOK_SECRET" not in message
 
 
 @pytest.mark.parametrize("provider", ["gemini", "anthropic"])
-def test_load_config_fails_fast_when_live_provider_missing_secrets(
+def test_load_config_fails_fast_when_live_provider_missing_llm_vars(
     provider: str,
 ) -> None:
     with pytest.raises(ConfigError) as exc_info:
-        load_config({"LLM_PROVIDER": provider, "GITHUB_TOKEN": "ghp_secret"})
+        load_config(
+            {
+                "LLM_PROVIDER": provider,
+                "GITHUB_TOKEN": "ghp_secret",
+                "GITHUB_WEBHOOK_SECRET": "sec",
+            }
+        )
 
     message = str(exc_info.value)
     assert "GITHUB_TOKEN" not in message
-    assert "GITHUB_WEBHOOK_SECRET" in message
+    assert "GITHUB_WEBHOOK_SECRET" not in message
     assert "LLM_API_KEY" in message
     assert "LLM_MODEL" in message
+
+
+@pytest.mark.parametrize("provider", ["gemini", "anthropic"])
+@pytest.mark.parametrize(
+    ("extra_env", "expected_missing", "expected_present"),
+    [
+        ({}, ("GITHUB_TOKEN", "GITHUB_WEBHOOK_SECRET"), ()),
+        (
+            {"GITHUB_WEBHOOK_SECRET": "sec"},
+            ("GITHUB_TOKEN",),
+            ("GITHUB_WEBHOOK_SECRET",),
+        ),
+        (
+            {"GITHUB_TOKEN": "ghp_tok"},
+            ("GITHUB_WEBHOOK_SECRET",),
+            ("GITHUB_TOKEN",),
+        ),
+    ],
+)
+def test_load_config_warns_when_github_vars_missing_for_live_provider(
+    caplog: pytest.LogCaptureFixture,
+    provider: str,
+    extra_env: dict[str, str],
+    expected_missing: tuple[str, ...],
+    expected_present: tuple[str, ...],
+) -> None:
+    env = {
+        "LLM_PROVIDER": provider,
+        "LLM_API_KEY": "llm-secret",
+        "LLM_MODEL": "some-model",
+        **extra_env,
+    }
+    with caplog.at_level(logging.WARNING):
+        config = load_config(env)
+
+    assert config.llm_provider == provider
+    assert config.webhook_configured is False
+    assert config.missing_webhook_vars() == expected_missing
+    for var_name in expected_missing:
+        assert var_name in caplog.text
+    for var_name in expected_present:
+        assert var_name not in caplog.text
+
+
+def test_load_config_no_warning_when_webhook_configured(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with caplog.at_level(logging.WARNING):
+        config = load_config(
+            {
+                "LLM_PROVIDER": "gemini",
+                "LLM_API_KEY": "key",
+                "LLM_MODEL": "gemini-4-hydrogen",
+                "GITHUB_TOKEN": "ghp_tok",
+                "GITHUB_WEBHOOK_SECRET": "sec",
+            }
+        )
+
+    assert config.webhook_configured is True
+    assert config.missing_webhook_vars() == ()
+    assert caplog.records == []
 
 
 def test_load_config_fake_mode_uses_defaults() -> None:

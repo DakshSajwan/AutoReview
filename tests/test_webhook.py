@@ -298,3 +298,50 @@ def test_malformed_payloads_and_headers_return_400(
     assert isinstance(body, dict)
     assert "error" in body
     assert jobs == []
+
+
+@pytest.mark.parametrize(
+    ("env_overrides", "expected_missing"),
+    [
+        ({}, ("GITHUB_TOKEN", "GITHUB_WEBHOOK_SECRET")),
+        ({"GITHUB_WEBHOOK_SECRET": WEBHOOK_SECRET}, ("GITHUB_TOKEN",)),
+        ({"GITHUB_TOKEN": GITHUB_TOKEN}, ("GITHUB_WEBHOOK_SECRET",)),
+    ],
+)
+def test_webhook_returns_503_when_github_creds_missing(
+    env_overrides: dict[str, str],
+    expected_missing: tuple[str, ...],
+) -> None:
+    recorded_jobs: list[ReviewJob] = []
+    config = load_config({"LLM_PROVIDER": "fake", **env_overrides}, testing=True)
+    app = create_app(config=config, testing=True)
+    old_worker: ReviewWorker = app.extensions["autoreview_worker"]
+    old_worker.shutdown(wait=True)
+
+    test_worker = ReviewWorker(max_workers=1, handler=recorded_jobs.append)
+    app.extensions["autoreview_worker"] = test_worker
+    try:
+        client = app.test_client()
+        raw = json.dumps(_make_pr_payload(action="opened")).encode("utf-8")
+        # Include a valid signature when secret is present to confirm 503 runs first.
+        signature = (
+            _sign_body(raw, WEBHOOK_SECRET)
+            if "GITHUB_WEBHOOK_SECRET" in env_overrides
+            else None
+        )
+        response = _post_webhook(
+            client,
+            raw,
+            delivery_id="deliv-unconfigured",
+            signature=signature,
+            sign=signature is not None,
+        )
+
+        assert response.status_code == 503
+        body = response.get_json()
+        assert "webhook not configured" in body["error"].lower()
+        for var_name in expected_missing:
+            assert var_name in body["error"]
+        assert recorded_jobs == []
+    finally:
+        test_worker.shutdown(wait=True)

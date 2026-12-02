@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}AutoReview · Dashboard{% endblock %}
+
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1>Pull Request Review Overview</h1>
+    <p class="subtitle">Monitor code review throughput, severity trends, and repository hotspots.</p>
+  </div>
+
+  <form class="filter-bar" method="get" action="{{ url_for('dashboard.index') }}">
+    <label class="filter-field">
+      <span>Repository</span>
+      <select name="repo" onchange="this.form.submit()">
+        <option value="">All repositories</option>
+        {% for repo_name in stats.available_repos %}
+          <option value="{{ repo_name }}" {% if selected_repo == repo_name %}selected{% endif %}>
+            {{ repo_name }}
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="filter-field">
+      <span>Date range</span>
+      <select name="days" onchange="this.form.submit()">
+        {% for d in supported_days %}
+          <option value="{{ d }}" {% if selected_days == d %}selected{% endif %}>
+            Last {{ d }} days
+          </option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <noscript>
+      <button type="submit" class="btn-secondary">Apply</button>
+    </noscript>
+  </form>
+</section>
+
+<section class="kpi-grid" aria-label="Key performance indicators">
+  <article class="kpi-card">
+    <span class="kpi-label">Total Reviews</span>
+    <strong class="kpi-value">{{ stats.kpis.total_reviews }}</strong>
+    <span class="kpi-hint">Last {{ selected_days }} days</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">PRs Reviewed</span>
+    <strong class="kpi-value">{{ stats.kpis.prs_reviewed }}</strong>
+    <span class="kpi-hint">Distinct successful PRs</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Total Findings</span>
+    <strong class="kpi-value">{{ stats.kpis.total_findings }}</strong>
+    <span class="kpi-hint">Posted inline &amp; summary</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Avg Findings / PR</span>
+    <strong class="kpi-value">{{ "%.2f"|format(stats.kpis.avg_findings_per_pr) }}</strong>
+    <span class="kpi-hint">Across reviewed PRs</span>
+  </article>
+  <article class="kpi-card">
+    <span class="kpi-label">Avg Review Time</span>
+    <strong class="kpi-value">{{ format_duration(stats.kpis.avg_review_time_ms) }}</strong>
+    <span class="kpi-hint">End-to-end job latency</span>
+  </article>
+</section>
+
+{% if stats.kpis.total_reviews == 0 %}
+<section class="card empty-state">
+  <div class="empty-icon" aria-hidden="true">🔍</div>
+  <h2>No reviews recorded yet</h2>
+  {% if selected_repo %}
+    <p>
+      No pull request reviews were found for <code>{{ selected_repo }}</code> in the last
+      {{ selected_days }} days.
+    </p>
+    <a class="btn-primary" href="{{ url_for('dashboard.index', days=selected_days) }}">
+      Clear repository filter
+    </a>
+  {% else %}
+    <p>
+      Once GitHub sends a <code>pull_request</code> webhook to <code>POST /webhook</code>,
+      review metrics, severity charts, and findings will appear here automatically.
+    </p>
+  {% endif %}
+</section>
+{% else %}
+<section class="charts-grid">
+  <article class="card chart-card chart-card-wide">
+    <div class="card-header">
+      <h2>Findings per Day by Severity</h2>
+      <span class="badge-muted">Last {{ selected_days }} days</span>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="findingsPerDayChart" aria-label="Findings per day by severity"></canvas>
+    </div>
+  </article>
+
+  <article class="card chart-card">
+    <div class="card-header">
+      <h2>Findings by Category</h2>
+      <span class="badge-muted">{{ stats.kpis.total_findings }} total</span>
+    </div>
+    {% if stats.kpis.total_findings == 0 %}
+      <p class="muted-note">No findings recorded in this window.</p>
+    {% else %}
+      <div class="chart-wrap chart-wrap-doughnut">
+        <canvas id="findingsByCategoryChart" aria-label="Findings by category"></canvas>
+      </div>
+    {% endif %}
+  </article>
+</section>
+
+<section class="tables-grid">
+  <article class="card table-card">
+    <div class="card-header">
+      <h2>Top Repositories</h2>
+      <span class="badge-muted">By finding count</span>
+    </div>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Repository</th>
+            <th class="num">Findings</th>
+            <th class="num">Reviews</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in stats.top_repos %}
+          <tr>
+            <td>
+              <a href="{{ url_for('dashboard.index', repo=item.repo, days=selected_days) }}">
+                <code>{{ item.repo }}</code>
+              </a>
+            </td>
+            <td class="num"><strong>{{ item.finding_count }}</strong></td>
+            <td class="num">{{ item.review_count }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="card table-card table-card-wide">
+    <div class="card-header">
+      <h2>Recent Reviews</h2>
+      <span class="badge-muted">Latest {{ stats.recent_reviews|length }}</span>
+    </div>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Pull Request</th>
+            <th>Author</th>
+            <th>Status</th>
+            <th class="num">Findings</th>
+            <th class="num">Duration</th>
+            <th>When (UTC)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rev in stats.recent_reviews %}
+          <tr>
+            <td>
+              <div class="pr-cell">
+                <a class="pr-title-link" href="{{ url_for('dashboard.review_detail', review_id=rev.id) }}">
+                  {{ rev.pr_title }}
+                </a>
+                <span class="pr-meta">
+                  <code>{{ rev.repo }}</code> ·
+                  <a href="{{ rev.pr_url }}" target="_blank" rel="noopener">
+                    #{{ rev.pr_number }} ↗
+                  </a>
+                </span>
+              </div>
+            </td>
+            <td>{{ rev.pr_author }}</td>
+            <td>
+              <span class="status-pill status-{{ rev.status }}">{{ rev.status }}</span>
+            </td>
+            <td class="num">{{ rev.finding_count }}</td>
+            <td class="num">{{ format_duration(rev.duration_ms) }}</td>
+            <td class="nowrap">{{ rev.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if stats.kpis.total_reviews > 0 %}
+<script>
+  window.AUTOREVIEW_STATS_URL = {{ url_for('dashboard.api_stats', repo=selected_repo, days=selected_days)|tojson }};
+</script>
+<script src="{{ url_for('dashboard.static', filename='dashboard.js') }}"></script>
+{% endif %}
+{% endblock %}

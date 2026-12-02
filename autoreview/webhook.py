@@ -134,6 +134,13 @@ def handle_webhook() -> tuple[Response, int]:
     """Handle incoming GitHub webhook deliveries."""
     config: AppConfig = current_app.extensions["autoreview_config"]
 
+    missing_vars = config.missing_webhook_vars()
+    if missing_vars:
+        return _error_response(
+            f"webhook not configured (missing {', '.join(missing_vars)})",
+            503,
+        )
+
     # Read raw bytes and verify HMAC before parsing any JSON.
     raw_body = request.get_data(cache=False, as_text=False)
     signature_header = request.headers.get("X-Hub-Signature-256")

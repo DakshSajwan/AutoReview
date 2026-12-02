@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}AutoReview Dashboard{% endblock %}</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("autoreview-theme");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (_err) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('dashboard.static', filename='styles.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="topbar-brand">
+        <a class="brand" href="{{ url_for('dashboard.index') }}">
+          <span class="brand-mark" aria-hidden="true">AR</span>
+          <span class="brand-text">
+            <strong>AutoReview</strong>
+            <small>PR Review Analytics</small>
+          </span>
+        </a>
+        {% if demo_data_mode == "all" %}
+          <span class="demo-badge" title="All reviews in the database are seeded demo records">Demo data</span>
+        {% elif demo_data_mode == "mixed" %}
+          <span class="demo-badge demo-badge-mixed" title="Database contains both live and seeded demo records">Includes demo data</span>
+        {% endif %}
+      </div>
+      <div class="topbar-actions">
+        <a class="nav-link" href="/healthz" target="_blank" rel="noopener">Health</a>
+        <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle color theme">
+          <span class="theme-label">Theme</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>AutoReview · Automated GitHub Pull Request Code Reviewer</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var btn = document.getElementById("themeToggle");
+      if (!btn) return;
+      function effectiveTheme() {
+        var explicit = document.documentElement.getAttribute("data-theme");
+        if (explicit === "dark" || explicit === "light") return explicit;
+        return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light";
+      }
+      function syncLabel() {
+        var current = effectiveTheme();
+        var label = btn.querySelector(".theme-label");
+        if (label) {
+          label.textContent = current === "dark" ? "☀️ Light" : "🌙 Dark";
+        }
+      }
+      syncLabel();
+      btn.addEventListener("click", function () {
+        var next = effectiveTheme() === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try {
+          localStorage.setItem("autoreview-theme", next);
+        } catch (_err) {}
+        syncLabel();
+        window.dispatchEvent(new CustomEvent("autoreview:theme-change", { detail: { theme: next } }));
+      });
+    })();
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

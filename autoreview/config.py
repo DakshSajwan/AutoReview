@@ -2,19 +2,20 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import Mapping
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+logger = logging.getLogger(__name__)
+
 LLMProvider = Literal["gemini", "anthropic", "fake"]
 SeverityLevel = Literal["critical", "major", "minor", "nit", "info"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
-_REQUIRED_IN_LIVE_MODE: tuple[tuple[str, str], ...] = (
-    ("GITHUB_TOKEN", "github_token"),
-    ("GITHUB_WEBHOOK_SECRET", "github_webhook_secret"),
+_REQUIRED_LLM_IN_LIVE_MODE: tuple[tuple[str, str], ...] = (
     ("LLM_API_KEY", "llm_api_key"),
     ("LLM_MODEL", "llm_model"),
 )
@@ -43,6 +44,20 @@ class AppConfig(BaseModel):
     dashboard_password: str | None = Field(default=None, repr=False)
     log_level: LogLevel = "INFO"
     testing: bool = False
+
+    def missing_webhook_vars(self) -> tuple[str, ...]:
+        """Return missing GitHub env var names required for POST /webhook."""
+        missing: list[str] = []
+        if not self.github_token:
+            missing.append("GITHUB_TOKEN")
+        if not self.github_webhook_secret:
+            missing.append("GITHUB_WEBHOOK_SECRET")
+        return tuple(missing)
+
+    @property
+    def webhook_configured(self) -> bool:
+        """Return True when both GITHUB_TOKEN and GITHUB_WEBHOOK_SECRET are set."""
+        return not self.missing_webhook_vars()
 
     @field_validator("log_level", mode="before")
     @classmethod
@@ -75,6 +90,17 @@ def _get_env(env: Mapping[str, str], name: str) -> str | None:
     return stripped if stripped else None
 
 
+def warn_if_webhook_unconfigured(config: AppConfig) -> None:
+    """Log a startup warning when GitHub webhook credentials are missing."""
+    missing = config.missing_webhook_vars()
+    if missing:
+        logger.warning(
+            "Missing %s: dashboard (/) and /healthz will run, "
+            "but POST /webhook will return 503 until configured.",
+            ", ".join(missing),
+        )
+
+
 def load_config(
     environ: Mapping[str, str] | None = None,
     *,
@@ -82,17 +108,19 @@ def load_config(
 ) -> AppConfig:
     """Load and validate application configuration from environment variables.
 
-    Fails fast with a ConfigError listing missing variables unless running in
-    fake mode (LLM_PROVIDER=fake) or test mode (testing=True).
+    Requires LLM_PROVIDER, LLM_API_KEY, and LLM_MODEL unless running in fake
+    mode (LLM_PROVIDER=fake) or test mode (testing=True). GitHub webhook
+    credentials (GITHUB_TOKEN, GITHUB_WEBHOOK_SECRET) are optional at startup
+    so the dashboard and /healthz can run standalone.
     """
     env = os.environ if environ is None else environ
 
     raw_provider = _get_env(env, "LLM_PROVIDER")
     if raw_provider is None:
         if not testing:
-            # Fail fast with all missing keys when LLM_PROVIDER is unset.
+            # Fail fast with missing LLM keys when LLM_PROVIDER is unset.
             missing = ["LLM_PROVIDER"]
-            for env_name, _ in _REQUIRED_IN_LIVE_MODE:
+            for env_name, _ in _REQUIRED_LLM_IN_LIVE_MODE:
                 if _get_env(env, env_name) is None:
                     missing.append(env_name)
             raise ConfigError(
@@ -109,7 +137,7 @@ def load_config(
     if not is_fake_or_test:
         missing = [
             env_name
-            for env_name, _ in _REQUIRED_IN_LIVE_MODE
+            for env_name, _ in _REQUIRED_LLM_IN_LIVE_MODE
             if _get_env(env, env_name) is None
         ]
         if missing:
@@ -143,6 +171,11 @@ def load_config(
             raw_values[field_name] = value
 
     try:
-        return AppConfig(**raw_values)
+        config = AppConfig(**raw_values)
     except ValidationError as exc:
         raise ConfigError(f"Invalid configuration: {exc}") from exc
+
+    if not testing:
+        warn_if_webhook_unconfigured(config)
+
+    return config

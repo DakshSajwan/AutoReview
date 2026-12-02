@@ -6,7 +6,7 @@ PYTEST := $(VENV)/bin/pytest
 RUFF := $(VENV)/bin/ruff
 GUNICORN := $(VENV)/bin/gunicorn
 
-.PHONY: install run test lint eval docker-up try-llm
+.PHONY: install run test lint eval docker-up try-llm seed
 
 install:
 	@test -d $(VENV) || $(PYTHON) -m venv $(VENV)
@@ -31,3 +31,6 @@ docker-up:
 
 try-llm:
 	$(PYTHON_VENV) scripts/try_llm.py
+
+seed:
+	$(PYTHON_VENV) scripts/seed_demo.py

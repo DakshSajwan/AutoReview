@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Review #{{ detail.id }} · {{ detail.repo }}#{{ detail.pr_number }} · AutoReview{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb">
+  <a href="{{ url_for('dashboard.index') }}">← Back to Dashboard</a>
+</nav>
+
+<section class="card detail-header">
+  <div class="detail-title-row">
+    <div>
+      <div class="detail-repo-row">
+        <code>{{ detail.repo }}</code>
+        <a class="pr-ext-link" href="{{ detail.pr_url }}" target="_blank" rel="noopener">
+          PR #{{ detail.pr_number }} on GitHub ↗
+        </a>
+        <span class="status-pill status-{{ detail.status }}">{{ detail.status }}</span>
+      </div>
+      <h1>{{ detail.pr_title }}</h1>
+    </div>
+  </div>
+
+  <dl class="detail-meta-grid">
+    <div>
+      <dt>Author</dt>
+      <dd>{{ detail.pr_author }}</dd>
+    </div>
+    <div>
+      <dt>Head SHA</dt>
+      <dd><code>{{ detail.head_sha[:12] }}</code></dd>
+    </div>
+    <div>
+      <dt>Model</dt>
+      <dd><code>{{ detail.model or "n/a" }}</code></dd>
+    </div>
+    <div>
+      <dt>Duration</dt>
+      <dd>{{ format_duration(detail.duration_ms) }}</dd>
+    </div>
+    <div>
+      <dt>Files</dt>
+      <dd>{{ detail.files_reviewed }} reviewed, {{ detail.files_skipped }} skipped</dd>
+    </div>
+    <div>
+      <dt>Created (UTC)</dt>
+      <dd>{{ detail.created_at.strftime("%Y-%m-%d %H:%M:%S") }}</dd>
+    </div>
+  </dl>
+
+  {% if detail.error %}
+  <div class="alert-error" role="alert">
+    <strong>Review failed:</strong> {{ detail.error }}
+  </div>
+  {% endif %}
+
+  <div class="severity-summary-bar">
+    <span class="sev-pill sev-critical">Critical: {{ severity_counts.get("critical", 0) }}</span>
+    <span class="sev-pill sev-major">Major: {{ severity_counts.get("major", 0) }}</span>
+    <span class="sev-pill sev-minor">Minor: {{ severity_counts.get("minor", 0) }}</span>
+    <span class="sev-pill sev-info">Info: {{ severity_counts.get("info", 0) }}</span>
+  </div>
+</section>
+
+{% if not grouped_findings %}
+<section class="card empty-state">
+  <div class="empty-icon" aria-hidden="true">✅</div>
+  <h2>No issues found</h2>
+  <p>This review completed without any findings matching the configured threshold.</p>
+</section>
+{% else %}
+<section class="file-groups">
+  {% for filename, findings in grouped_findings %}
+  <article class="card file-group-card">
+    <div class="card-header">
+      <h2><code>{{ filename }}</code></h2>
+      <span class="badge-muted">{{ findings|length }} finding(s)</span>
+    </div>
+    <div class="findings-list">
+      {% for finding in findings %}
+      <div class="finding-item">
+        <div class="finding-top">
+          <span class="sev-pill sev-{{ finding.severity }}">{{ finding.severity }}</span>
+          <span class="badge-muted">{{ finding.category }}</span>
+          <span class="line-badge">Line {{ finding.line }}</span>
+          <strong class="finding-title">{{ finding.title }}</strong>
+        </div>
+        <p class="finding-message">{{ finding.message }}</p>
+        {% if finding.suggestion %}
+        <details class="suggestion-block">
+          <summary>Suggested fix</summary>
+          <pre><code>{{ finding.suggestion }}</code></pre>
+        </details>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}
