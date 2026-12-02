@@ -23,6 +23,8 @@ class FakeLLM(LLMClient):
         language_hint: str | None = None,
     ) -> ReviewResult:
         """Produce deterministic review findings from an annotated unified diff."""
+        self.last_validation_error = None
+        self.last_model_used = "fake"
         if self._canned_result is not None:
             return self._canned_result
 

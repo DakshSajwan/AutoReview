@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import random
+import threading
 import time
 from collections.abc import Callable, Mapping
 from typing import Any
@@ -142,9 +143,11 @@ class GeminiLLM(LLMClient):
         self._backoff_base = backoff_base
         self._sleep = sleep_fn
         self._jitter = _default_jitter if jitter_fn is None else jitter_fn
-        self.last_raw_response: str | None = None
-        self.last_validation_error: str | None = None
-        self.last_model_used: str | None = None
+        # Keep per-call diagnostic fields thread-local so concurrent reviews stay safe.
+        self._thread_state = threading.local()
+        self.last_raw_response = None
+        self.last_validation_error = None
+        self.last_model_used = None
         self._client = (
             client
             if client is not None
@@ -158,6 +161,30 @@ class GeminiLLM(LLMClient):
                 },
             )
         )
+
+    @property
+    def last_raw_response(self) -> str | None:
+        return getattr(self._thread_state, "last_raw_response", None)
+
+    @last_raw_response.setter
+    def last_raw_response(self, value: str | None) -> None:
+        self._thread_state.last_raw_response = value
+
+    @property
+    def last_validation_error(self) -> str | None:
+        return getattr(self._thread_state, "last_validation_error", None)
+
+    @last_validation_error.setter
+    def last_validation_error(self, value: str | None) -> None:
+        self._thread_state.last_validation_error = value
+
+    @property
+    def last_model_used(self) -> str | None:
+        return getattr(self._thread_state, "last_model_used", None)
+
+    @last_model_used.setter
+    def last_model_used(self, value: str | None) -> None:
+        self._thread_state.last_model_used = value
 
     def _create_interaction(self, prompt: str, *, model: str) -> str:
         interaction = self._client.interactions.create(

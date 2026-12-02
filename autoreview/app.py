@@ -7,8 +7,9 @@ import logging
 from flask import Flask, Response, jsonify
 
 from autoreview.config import AppConfig, load_config
+from autoreview.storage import InMemoryReviewStorage
 from autoreview.webhook import DeliveryDeduplicator, webhook_bp
-from autoreview.worker import ReviewWorker
+from autoreview.worker import ReviewWorker, process_review_job
 
 
 def create_app(
@@ -18,12 +19,21 @@ def create_app(
 ) -> Flask:
     """Create and configure the AutoReview Flask application."""
     resolved_config = config if config is not None else load_config(testing=testing)
+    storage = InMemoryReviewStorage()
 
     app = Flask(__name__)
     app.config["TESTING"] = testing or resolved_config.testing
     app.extensions["autoreview_config"] = resolved_config
+    app.extensions["autoreview_storage"] = storage
     app.extensions["autoreview_dedup"] = DeliveryDeduplicator()
-    app.extensions["autoreview_worker"] = ReviewWorker(max_workers=2)
+    app.extensions["autoreview_worker"] = ReviewWorker(
+        max_workers=2,
+        handler=lambda job: process_review_job(
+            job,
+            config=resolved_config,
+            storage=storage,
+        ),
+    )
 
     logging.basicConfig(
         level=getattr(logging, resolved_config.log_level, logging.INFO),

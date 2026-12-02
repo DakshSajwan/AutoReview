@@ -6,11 +6,12 @@ A GitHub webhook bot that reviews pull requests with an LLM.
 
 - Environment configuration validation (`autoreview/config.py`)
 - Flask application factory (`autoreview/app.py`) with `GET /healthz`
-- GitHub webhook receiver (`autoreview/webhook.py`) with `POST /webhook` (HMAC-SHA256 verification, event/action filtering, delivery deduplication) and bounded `ThreadPoolExecutor(max_workers=2)` worker stub (`autoreview/worker.py`)
+- GitHub webhook receiver (`autoreview/webhook.py`) with `POST /webhook` (HMAC-SHA256 verification, event/action filtering, delivery deduplication) and bounded `ThreadPoolExecutor(max_workers=2)` worker (`autoreview/worker.py`)
 - GitHub REST client (`autoreview/github_client.py`) with paginated PR file fetching, review posting, `Retry-After` / exponential backoff retries, and 422 invalid-line fallback
 - Unified diff parser and file filter (`autoreview/diff_parser.py`) mapping right-side line numbers, annotating patches for LLM prompts, and skipping lockfiles, binaries, vendored/generated paths, deleted files, and oversized diffs
 - Structured review schemas (`autoreview/models.py`), prompt-injection-hardened review prompts (`autoreview/prompts.py`), and LLM client layer (`autoreview/llm/` with `FakeLLM`, `GeminiLLM` via `google-genai` Interactions API with jittered retries + optional fallback model, and `create_llm_client` factory)
-- PR review orchestrator (`autoreview/reviewer.py`) filtering severity/lines and marking failed LLM calls as `not reviewed` in PR summaries
+- PR review orchestrator (`autoreview/reviewer.py`) with bounded concurrent per-file LLM execution, right-side line filtering, severity thresholding, same-line deduplication, severity/file/line sorting, 30-comment inline cap with overflow in the summary, emoji/collapsible suggestion formatting, and model/duration footers
+- Background review pipeline (`autoreview/worker.py`) connecting GitHub PR file fetching, LLM review, `head_sha` idempotency, review posting, uncaught-exception isolation, and persistence via `ReviewStorage` (`autoreview/storage.py` in-memory stub)
 - Manual LLM smoke test (`scripts/try_llm.py` / `make try-llm`)
 
 ## Setup
