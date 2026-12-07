@@ -21,12 +21,21 @@ ENV/
 
 # SQLite databases & local runtime data
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
 *.sqlite3
 data/
 
-# Tooling caches & coverage
+# Tooling caches, coverage & logs
 .pytest_cache/
 .ruff_cache/
 .coverage
+.coverage.*
+coverage.xml
 htmlcov/
+logs/
+*.log
+
+# OS files
+.DS_Store
