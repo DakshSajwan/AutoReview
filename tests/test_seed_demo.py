@@ -32,6 +32,7 @@ def test_seed_demo_data_populates_60_reviews_across_3_repos_and_45_days(
         reviews = storage.list_reviews()
         assert len(reviews) == 60
         assert {r.status for r in reviews} == {"success", "failed"}
+        assert all(r.model_used == "demo-model" for r in reviews)
 
         durations = {r.duration_seconds for r in reviews}
         assert len(durations) > 20

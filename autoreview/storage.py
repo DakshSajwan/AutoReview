@@ -1,4 +1,4 @@
-"""SQLAlchemy 2.0 SQLite persistence layer, review queries, and in-memory stub."""
+"""SQLAlchemy 2.0 SQLite persistence layer, review queries, and in-memory store."""
 
 from __future__ import annotations
 

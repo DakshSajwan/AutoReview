@@ -102,12 +102,7 @@ _REPOS: tuple[_RepoTemplate, ...] = (
 )
 
 _AUTHORS: tuple[str, ...] = ("alice", "bob", "carol", "dave", "eve")
-_MODELS: tuple[str, ...] = (
-    "gemini-4-hydrogen",
-    "gemini-4-hydrogen",
-    "gemini-4-hydrogen",
-    "gemini-3.1-flash-lite",
-)
+DEMO_MODEL = "demo-model"
 
 _FINDING_TEMPLATES: tuple[_FindingTemplate, ...] = (
     _FindingTemplate(
@@ -336,7 +331,7 @@ def build_demo_records(
                 status="failed" if is_failed else "success",
                 error_message=rng.choice(_FAILURE_ERRORS) if is_failed else None,
                 findings=tuple(findings),
-                model_used=rng.choice(_MODELS),
+                model_used=DEMO_MODEL,
                 duration_seconds=duration_seconds,
                 reviewed_files_count=files_reviewed,
                 skipped_files_count=files_skipped,

@@ -1,4 +1,4 @@
-"""Smoke tests ensuring every scaffolded module is importable."""
+"""Smoke tests ensuring every application module is importable."""
 
 from __future__ import annotations
 
