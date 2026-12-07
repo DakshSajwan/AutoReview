@@ -101,3 +101,29 @@ def test_create_app_live_provider_still_requires_llm_vars(
 
     assert "LLM_API_KEY" in str(exc_info.value)
     assert "LLM_MODEL" in str(exc_info.value)
+
+
+def test_fake_provider_runs_demo_without_any_keys(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    for var_name in (
+        "GITHUB_TOKEN",
+        "GITHUB_WEBHOOK_SECRET",
+        "LLM_API_KEY",
+        "LLM_MODEL",
+        "DASHBOARD_PASSWORD",
+    ):
+        monkeypatch.delenv(var_name, raising=False)
+    monkeypatch.setenv("LLM_PROVIDER", "fake")
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'demo.db'}")
+
+    app = create_app()
+    client = app.test_client()
+
+    health = client.get("/healthz")
+    assert health.status_code == 200
+    assert health.get_json() == {"status": "ok"}
+
+    assert client.get("/").status_code == 200
+    assert client.get("/api/stats").status_code == 200

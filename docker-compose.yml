@@ -6,9 +6,20 @@ services:
     env_file:
       - .env
     volumes:
-      - ./data:/app/data
+      - autoreview_data:/app/data
+    restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import sys, urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2); sys.exit(0 if r.status == 200 else 1)",
+        ]
       interval: 30s
       timeout: 5s
+      start_period: 10s
       retries: 3
+
+volumes:
+  autoreview_data:
