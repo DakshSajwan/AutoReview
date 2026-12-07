@@ -3,6 +3,7 @@ name = "autoreview"
 version = "0.1.0"
 description = "GitHub webhook bot that reviews pull requests with an LLM."
 readme = "README.md"
+license = { text = "MIT" }
 requires-python = ">=3.12"
 
 [tool.ruff]
