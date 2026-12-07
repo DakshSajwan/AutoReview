@@ -1,0 +1,8 @@
+{
+  "id": "28_clean_py_none_default",
+  "filename": "app/models/tags.py",
+  "language": "python",
+  "smell_type": "clean",
+  "patch": "@@ -1,0 +1,7 @@\n+def append_tag(tag: str, tags: list[str] | None = None) -> list[str]:\n+    cleaned = tag.strip()\n+    if not cleaned:\n+        raise ValueError(\"tag must not be empty\")\n+    result = list(tags) if tags is not None else []\n+    result.append(cleaned)\n+    return result",
+  "expected_findings": []
+}

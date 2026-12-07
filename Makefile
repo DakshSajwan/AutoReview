@@ -14,7 +14,7 @@ install:
 	$(PIP) install -r requirements.txt -r requirements-dev.txt
 
 run:
-	@if [ -f .env ]; then set -a && . ./.env && set +a; fi && $(GUNICORN) --bind 0.0.0.0:8000 "autoreview.app:create_app()"
+	@$(PYTHON_VENV) -c 'import os; from pathlib import Path; from scripts.try_llm import parse_dotenv; env = {**parse_dotenv(Path(".env")), **os.environ}; os.execvpe("$(GUNICORN)", ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "1", "--threads", "4", "autoreview.app:create_app()"], env)'
 
 test:
 	$(PYTEST)
@@ -24,7 +24,7 @@ lint:
 	$(RUFF) format --check .
 
 eval:
-	@echo "Evaluation suite is not implemented yet."
+	$(PYTHON_VENV) eval/run_eval.py
 
 docker-up:
 	docker compose up --build

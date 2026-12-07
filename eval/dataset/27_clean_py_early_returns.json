@@ -1,0 +1,8 @@
+{
+  "id": "27_clean_py_early_returns",
+  "filename": "app/auth/guard.py",
+  "language": "python",
+  "smell_type": "clean",
+  "patch": "@@ -4,0 +4,4 @@\n+def authorize_edit(user: User | None, resource_owner_id: int) -> bool:\n+    if user is None or not user.is_active:\n+        return False\n+    return user.is_admin or user.id == resource_owner_id",
+  "expected_findings": []
+}

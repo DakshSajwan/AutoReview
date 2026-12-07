@@ -359,3 +359,62 @@ def test_sqlite_aggregation_queries_and_filters() -> None:
         assert stats_90.kpis.total_findings == 5
     finally:
         storage.close()
+
+
+def test_in_memory_storage_queries_and_dashboard_stats() -> None:
+    storage = InMemoryReviewStorage()
+    assert storage.get_demo_data_mode() == "none"
+    assert storage.get_review_detail(999) is None
+
+    now = datetime(2026, 12, 3, 12, 0, tzinfo=UTC)
+    storage.save_review(
+        _make_record(
+            delivery_id="demo-seed-101",
+            repo="acme/alpha",
+            pr_number=1,
+            head_sha="sha1",
+            created_at=now,
+            findings=(
+                _make_finding(
+                    file="a.py",
+                    line=20,
+                    severity=Severity.MINOR,
+                    category=Category.STYLE,
+                    title="Minor style",
+                ),
+                _make_finding(
+                    file="a.py",
+                    line=10,
+                    severity=Severity.CRITICAL,
+                    category=Category.SECURITY,
+                    title="Critical sec",
+                ),
+            ),
+        )
+    )
+    assert storage.get_demo_data_mode() == "all"
+
+    storage.save_review(
+        _make_record(
+            delivery_id="live-202",
+            repo="acme/beta",
+            pr_number=2,
+            head_sha="sha2",
+            created_at=now - timedelta(days=2),
+            findings=(),
+        )
+    )
+    assert storage.get_demo_data_mode() == "mixed"
+    assert storage.list_repos() == ["acme/alpha", "acme/beta"]
+
+    reviews = storage.list_reviews()
+    assert len(reviews) == 2
+    detail = storage.get_review_detail(reviews[1].id or 0)
+    assert detail is not None
+    assert [f.severity for f in detail.findings] == ["critical", "minor"]
+
+    stats = storage.get_dashboard_stats(repo="acme/alpha", days=7, now=now)
+    assert stats.kpis.total_reviews == 1
+    assert stats.kpis.total_findings == 2
+    assert stats.available_repos == ("acme/alpha", "acme/beta")
+    assert stats.top_repos[0].repo == "acme/alpha"

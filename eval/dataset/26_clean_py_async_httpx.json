@@ -1,0 +1,8 @@
+{
+  "id": "26_clean_py_async_httpx",
+  "filename": "app/async_api/client.py",
+  "language": "python",
+  "smell_type": "clean",
+  "patch": "@@ -8,0 +8,4 @@\n+async def fetch_status(client: httpx.AsyncClient, url: str, timeout_s: float) -> int:\n+    response = await client.get(url, timeout=timeout_s)\n+    response.raise_for_status()\n+    return response.status_code",
+  "expected_findings": []
+}

@@ -1,0 +1,8 @@
+{
+  "id": "29_clean_js_parameterized_query",
+  "filename": "src/db/accounts.js",
+  "language": "javascript",
+  "smell_type": "clean",
+  "patch": "@@ -3,0 +3,7 @@\n+export async function findAccountByEmail(db, email) {\n+  if (typeof email !== \"string\" || !email.trim()) {\n+    throw new Error(\"email is required\");\n+  }\n+  const result = await db.query(\"SELECT id, email FROM accounts WHERE email = $1\", [email.trim()]);\n+  return result.rows[0] ?? null;\n+}",
+  "expected_findings": []
+}

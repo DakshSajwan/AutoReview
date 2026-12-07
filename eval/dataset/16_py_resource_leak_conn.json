@@ -1,0 +1,15 @@
+{
+  "id": "16_py_resource_leak_conn",
+  "filename": "app/db/migrate.py",
+  "language": "python",
+  "smell_type": "resource_leak",
+  "patch": "@@ -5,0 +5,4 @@\n+def ensure_schema_version(db_path: str, version: int) -> None:\n+    conn = sqlite3.connect(db_path)\n+    conn.execute(\"INSERT INTO schema_migrations (version) VALUES (?)\", (version,))\n+    conn.commit()",
+  "expected_findings": [
+    {
+      "line_start": 6,
+      "line_end": 8,
+      "category_group": "bug",
+      "description": "SQLite connection opened without close() or context manager"
+    }
+  ]
+}

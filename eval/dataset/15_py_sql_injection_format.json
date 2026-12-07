@@ -1,0 +1,15 @@
+{
+  "id": "15_py_sql_injection_format",
+  "filename": "app/db/audit.py",
+  "language": "python",
+  "smell_type": "sql_injection",
+  "patch": "@@ -10,1 +10,3 @@\n def purge_actor_logs(cursor: sqlite3.Cursor, actor: str) -> None:\n+    sql = \"DELETE FROM audit_logs WHERE actor = '%s'\" % actor\n+    cursor.execute(sql)",
+  "expected_findings": [
+    {
+      "line_start": 11,
+      "line_end": 12,
+      "category_group": "security",
+      "description": "SQL injection via %-formatting"
+    }
+  ]
+}

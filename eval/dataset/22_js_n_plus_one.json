@@ -1,0 +1,15 @@
+{
+  "id": "22_js_n_plus_one",
+  "filename": "src/services/orders.js",
+  "language": "javascript",
+  "smell_type": "n_plus_one_query",
+  "patch": "@@ -6,4 +6,8 @@\n export async function loadOrderOwners(db, orders) {\n   const owners = [];\n+  for (const order of orders) {\n+    const res = await db.query(\"SELECT id, name FROM users WHERE id = $1\", [order.userId]);\n+    owners.push(res.rows[0]);\n+  }\n   return owners;\n }",
+  "expected_findings": [
+    {
+      "line_start": 8,
+      "line_end": 9,
+      "category_group": "performance",
+      "description": "Sequential N+1 database queries inside loop"
+    }
+  ]
+}

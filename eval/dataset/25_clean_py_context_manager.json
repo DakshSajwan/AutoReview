@@ -1,0 +1,8 @@
+{
+  "id": "25_clean_py_context_manager",
+  "filename": "app/io/reader.py",
+  "language": "python",
+  "smell_type": "clean",
+  "patch": "@@ -3,0 +3,3 @@\n+def read_config_text(config_path: Path) -> str:\n+    with config_path.open(\"r\", encoding=\"utf-8\") as handle:\n+        return handle.read()",
+  "expected_findings": []
+}

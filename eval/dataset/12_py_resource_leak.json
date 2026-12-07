@@ -1,0 +1,15 @@
+{
+  "id": "12_py_resource_leak",
+  "filename": "app/io/exporter.py",
+  "language": "python",
+  "smell_type": "resource_leak",
+  "patch": "@@ -4,0 +4,3 @@\n+def append_export_line(path: str, payload: str) -> None:\n+    handle = open(path, \"a\", encoding=\"utf-8\")\n+    handle.write(payload + \"\\n\")",
+  "expected_findings": [
+    {
+      "line_start": 5,
+      "line_end": 6,
+      "category_group": "bug",
+      "description": "File handle opened without context manager or close()"
+    }
+  ]
+}

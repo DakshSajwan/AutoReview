@@ -1,0 +1,15 @@
+{
+  "id": "04_py_swallowed_exception",
+  "filename": "app/clients/billing.py",
+  "language": "python",
+  "smell_type": "swallowed_exception",
+  "patch": "@@ -20,1 +20,5 @@\n def record_usage_event(client: BillingClient, account_id: str, units: int) -> None:\n+    try:\n+        client.emit_usage(account_id=account_id, units=units)\n+    except Exception:\n+        pass",
+  "expected_findings": [
+    {
+      "line_start": 23,
+      "line_end": 24,
+      "category_group": "error_handling",
+      "description": "Exception caught and silently ignored with pass"
+    }
+  ]
+}

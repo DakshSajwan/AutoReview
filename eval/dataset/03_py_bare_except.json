@@ -1,0 +1,15 @@
+{
+  "id": "03_py_bare_except",
+  "filename": "app/services/cache.py",
+  "language": "python",
+  "smell_type": "bare_except",
+  "patch": "@@ -12,5 +12,6 @@\n def read_cached_value(cache: dict[str, str], key: str) -> str | None:\n     try:\n         return cache[key]\n-    except KeyError:\n+    except:\n+        logger.warning(\"Cache lookup failed for key=%s\", key)\n         return None",
+  "expected_findings": [
+    {
+      "line_start": 15,
+      "line_end": 15,
+      "category_group": "error_handling",
+      "description": "Bare except catches SystemExit and KeyboardInterrupt"
+    }
+  ]
+}

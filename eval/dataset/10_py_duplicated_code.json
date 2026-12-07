@@ -1,0 +1,15 @@
+{
+  "id": "10_py_duplicated_code",
+  "filename": "app/api/reports.py",
+  "language": "python",
+  "smell_type": "duplicated_code",
+  "patch": "@@ -1,0 +1,16 @@\n+def build_orders_csv(rows: list[dict[str, str]]) -> list[str]:\n+    output: list[str] = []\n+    for row in rows:\n+        raw = row.get('note', '').strip()\n+        safe = f\"'{raw}\" if raw.startswith(('=', '+', '-', '@')) else raw\n+        output.append(f\"{row['id']},{safe}\")\n+    return output\n+\n+\n+def build_refunds_csv(rows: list[dict[str, str]]) -> list[str]:\n+    output: list[str] = []\n+    for row in rows:\n+        raw = row.get('note', '').strip()\n+        safe = f\"'{raw}\" if raw.startswith(('=', '+', '-', '@')) else raw\n+        output.append(f\"{row['id']},{safe}\")\n+    return output",
+  "expected_findings": [
+    {
+      "line_start": 5,
+      "line_end": 14,
+      "category_group": "maintainability",
+      "description": "Duplicated CSV sanitization loop across build_orders_csv and build_refunds_csv"
+    }
+  ]
+}

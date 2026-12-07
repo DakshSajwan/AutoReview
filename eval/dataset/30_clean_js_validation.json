@@ -1,0 +1,8 @@
+{
+  "id": "30_clean_js_validation",
+  "filename": "src/utils/validator.js",
+  "language": "javascript",
+  "smell_type": "clean",
+  "patch": "@@ -1,0 +1,7 @@\n+export function parsePositiveInt(rawValue, fieldName) {\n+  const parsed = Number(rawValue);\n+  if (!Number.isInteger(parsed) || parsed <= 0) {\n+    throw new RangeError(`${fieldName} must be a positive integer`);\n+  }\n+  return parsed;\n+}",
+  "expected_findings": []
+}

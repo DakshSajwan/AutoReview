@@ -1,0 +1,15 @@
+{
+  "id": "13_py_unused_variable",
+  "filename": "app/utils/metrics.py",
+  "language": "python",
+  "smell_type": "unused_variable",
+  "patch": "@@ -7,2 +7,3 @@\n def sum_positive_scores(scores: list[int]) -> int:\n+    item_count = len(scores)\n     return sum(score for score in scores if score > 0)",
+  "expected_findings": [
+    {
+      "line_start": 8,
+      "line_end": 8,
+      "category_group": "maintainability",
+      "description": "Unused local variable item_count"
+    }
+  ]
+}

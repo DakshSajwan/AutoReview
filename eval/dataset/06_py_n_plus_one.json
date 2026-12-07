@@ -1,0 +1,15 @@
+{
+  "id": "06_py_n_plus_one",
+  "filename": "app/services/orders.py",
+  "language": "python",
+  "smell_type": "n_plus_one_query",
+  "patch": "@@ -15,3 +15,8 @@\n def attach_customer_emails(session: Session, orders: list[Order]) -> list[tuple[int, str]]:\n     results: list[tuple[int, str]] = []\n+    for order in orders:\n+        customer = session.execute(\n+            select(Customer).where(Customer.id == order.customer_id)\n+        ).scalar_one()\n+        results.append((order.id, customer.email))\n     return results",
+  "expected_findings": [
+    {
+      "line_start": 17,
+      "line_end": 18,
+      "category_group": "performance",
+      "description": "N+1 database query executed inside loop"
+    }
+  ]
+}

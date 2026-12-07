@@ -1,0 +1,15 @@
+{
+  "id": "21_js_swallowed_exception",
+  "filename": "src/services/webhook.js",
+  "language": "javascript",
+  "smell_type": "swallowed_exception",
+  "patch": "@@ -12,2 +12,7 @@\n export async function dispatchWebhook(fetchFn, url, payload) {\n+  try {\n+    await fetchFn(url, { method: \"POST\", body: JSON.stringify(payload) });\n+  } catch (err) {\n+    // ignore delivery failure\n+  }\n }",
+  "expected_findings": [
+    {
+      "line_start": 15,
+      "line_end": 16,
+      "category_group": "error_handling",
+      "description": "Swallowed exception in catch block with no logging or rethrow"
+    }
+  ]
+}

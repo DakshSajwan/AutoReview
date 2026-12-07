@@ -1,0 +1,15 @@
+{
+  "id": "07_py_god_function",
+  "filename": "app/workflows/checkout.py",
+  "language": "python",
+  "smell_type": "god_function",
+  "patch": "@@ -1,0 +1,34 @@\n+def process_checkout(cart, user, coupon_code, shipping_address, payment_gateway, db, mailer, audit_log):\n+    if not cart or not cart.items:\n+        raise ValueError(\"Cart is empty\")\n+    if not user.is_active:\n+        raise PermissionError(\"User inactive\")\n+    subtotal = 0.0\n+    for item in cart.items:\n+        if item.quantity <= 0:\n+            raise ValueError(\"Invalid quantity\")\n+        subtotal += item.unit_price * item.quantity\n+    discount = 0.0\n+    if coupon_code:\n+        coupon = db.find_coupon(coupon_code)\n+        if coupon and coupon.is_valid():\n+            discount = subtotal * coupon.percent_off\n+    discounted = max(0.0, subtotal - discount)\n+    tax = discounted * shipping_address.tax_rate\n+    shipping_cost = shipping_address.flat_rate\n+    total = discounted + tax + shipping_cost\n+    for item in cart.items:\n+        stock = db.get_inventory(item.sku)\n+        if stock < item.quantity:\n+            raise RuntimeError(\"Out of stock\")\n+        db.decrement_inventory(item.sku, item.quantity)\n+    charge = payment_gateway.charge(user.payment_token, total)\n+    if not charge.succeeded:\n+        raise RuntimeError(\"Payment declined\")\n+    order = db.insert_order(user.id, total, charge.id)\n+    for item in cart.items:\n+        db.insert_order_line(order.id, item.sku, item.quantity)\n+    invoice_text = f'Order #{order.id} total={total:.2f}'\n+    mailer.send(to=user.email, subject='Order receipt', body=invoice_text)\n+    audit_log.record('checkout_completed', user.id, order.id, total)\n+    return order",
+  "expected_findings": [
+    {
+      "line_start": 1,
+      "line_end": 1,
+      "category_group": "maintainability",
+      "description": "Monolithic god function mixes validation, pricing, inventory, payment, DB, email, and auditing"
+    }
+  ]
+}

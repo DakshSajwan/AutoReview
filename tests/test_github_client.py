@@ -13,6 +13,10 @@ from autoreview.github_client import (
     GitHubClient,
     PRFile,
     ReviewComment,
+    _append_fallback_comments,
+    _extract_invalid_comment_indices,
+    _is_rate_limit_response,
+    _parse_retry_after,
 )
 
 
@@ -316,3 +320,32 @@ def test_404_raises_immediately_without_retry() -> None:
     assert attempts == 1
     assert sleeps == []
     assert exc_info.value.status_code == 404
+
+
+def test_github_client_helpers_cover_rate_limit_and_422_variants() -> None:
+    assert _parse_retry_after("   ") is None
+    assert _parse_retry_after("not-a-date") is None
+    assert _parse_retry_after("Wed, 21 Oct 2015 07:28:00 GMT") == 0.0
+
+    rate_limit_header = httpx.Response(
+        403,
+        headers={"X-RateLimit-Remaining": "0"},
+        text="forbidden",
+    )
+    assert _is_rate_limit_response(rate_limit_header) is True
+
+    comments = [
+        ReviewComment(path="a.py", line=10, body="first"),
+        ReviewComment(path="b.py", line=25, body="second"),
+    ]
+    payload = {
+        "errors": [
+            "comments[0].line could not be resolved",
+            {"path": "b.py", "line": 25},
+        ]
+    }
+    assert _extract_invalid_comment_indices(payload, comments) == {0, 1}
+    assert _extract_invalid_comment_indices("unexpected", comments) == set()
+    assert _append_fallback_comments("Summary", []) == "Summary"
+    with_fallback = _append_fallback_comments("Summary", [comments[0]])
+    assert "`a.py:10`: first" in with_fallback

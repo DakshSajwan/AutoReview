@@ -1,0 +1,15 @@
+{
+  "id": "18_py_blocking_subprocess_async",
+  "filename": "app/async_api/uploader.py",
+  "language": "python",
+  "smell_type": "blocking_in_async",
+  "patch": "@@ -8,0 +8,3 @@\n+async def transcode_video(input_path: str, output_path: str) -> int:\n+    completed = subprocess.run([\"ffmpeg\", \"-i\", input_path, output_path], check=True)\n+    return completed.returncode",
+  "expected_findings": [
+    {
+      "line_start": 9,
+      "line_end": 9,
+      "category_group": "performance",
+      "description": "Blocking subprocess.run blocks the async event loop"
+    }
+  ]
+}

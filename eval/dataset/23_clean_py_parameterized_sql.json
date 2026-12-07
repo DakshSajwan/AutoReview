@@ -1,0 +1,8 @@
+{
+  "id": "23_clean_py_parameterized_sql",
+  "filename": "app/db/queries.py",
+  "language": "python",
+  "smell_type": "clean",
+  "patch": "@@ -5,0 +5,4 @@\n+def get_user_by_id(conn: sqlite3.Connection, user_id: int) -> tuple[int, str] | None:\n+    cursor = conn.cursor()\n+    cursor.execute(\"SELECT id, email FROM users WHERE id = ?\", (user_id,))\n+    return cursor.fetchone()",
+  "expected_findings": []
+}

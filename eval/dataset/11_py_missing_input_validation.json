@@ -1,0 +1,15 @@
+{
+  "id": "11_py_missing_input_validation",
+  "filename": "app/api/transfers.py",
+  "language": "python",
+  "smell_type": "missing_input_validation",
+  "patch": "@@ -10,0 +10,3 @@\n+def transfer_funds(source: Account, target: Account, amount: float) -> None:\n+    source.balance -= amount\n+    target.balance += amount",
+  "expected_findings": [
+    {
+      "line_start": 10,
+      "line_end": 12,
+      "category_group": "bug",
+      "description": "Missing validation for negative/zero/non-finite amount or insufficient source balance"
+    }
+  ]
+}

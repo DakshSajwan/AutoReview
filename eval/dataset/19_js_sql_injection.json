@@ -1,0 +1,15 @@
+{
+  "id": "19_js_sql_injection",
+  "filename": "src/db/users.js",
+  "language": "javascript",
+  "smell_type": "sql_injection",
+  "patch": "@@ -10,2 +10,5 @@\n export async function getUserByName(db, username) {\n+  const sql = `SELECT id, username FROM users WHERE username = '${username}'`;\n+  const result = await db.query(sql);\n+  return result.rows[0] ?? null;\n }",
+  "expected_findings": [
+    {
+      "line_start": 11,
+      "line_end": 12,
+      "category_group": "security",
+      "description": "SQL injection via JavaScript template literal interpolation"
+    }
+  ]
+}

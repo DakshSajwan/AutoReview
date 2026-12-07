@@ -1,0 +1,15 @@
+{
+  "id": "09_py_magic_numbers",
+  "filename": "app/billing/pricing.py",
+  "language": "python",
+  "smell_type": "magic_numbers",
+  "patch": "@@ -1,0 +1,7 @@\n+def calculate_shipping_fee(weight_kg: float, distance_km: float) -> float:\n+    if weight_kg <= 0 or distance_km <= 0:\n+        raise ValueError(\"Weight and distance must be positive\")\n+    base = 12.5 + (weight_kg * 1.85) + (distance_km * 0.14)\n+    if distance_km > 250:\n+        base *= 0.92\n+    return round(base, 2)",
+  "expected_findings": [
+    {
+      "line_start": 4,
+      "line_end": 6,
+      "category_group": "maintainability",
+      "description": "Unexplained magic numeric literals in shipping calculation"
+    }
+  ]
+}

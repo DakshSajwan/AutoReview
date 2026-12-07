@@ -1,0 +1,15 @@
+{
+  "id": "08_py_deep_nesting",
+  "filename": "app/auth/permissions.py",
+  "language": "python",
+  "smell_type": "deep_nesting",
+  "patch": "@@ -5,0 +5,9 @@\n+def can_publish_document(user: User | None, org: Org | None, project: Project | None, doc: Document | None) -> bool:\n+    if user is not None:\n+        if user.is_active:\n+            if org is not None and org.billing_active:\n+                if project is not None and project.org_id == org.id:\n+                    if doc is not None and not doc.is_locked:\n+                        if user.role in {'admin', 'editor'}:\n+                            return True\n+    return False",
+  "expected_findings": [
+    {
+      "line_start": 8,
+      "line_end": 11,
+      "category_group": "maintainability",
+      "description": "Deeply nested conditionals should be flattened with early returns"
+    }
+  ]
+}

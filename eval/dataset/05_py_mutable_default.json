@@ -1,0 +1,15 @@
+{
+  "id": "05_py_mutable_default",
+  "filename": "app/models/cart.py",
+  "language": "python",
+  "smell_type": "mutable_default_arg",
+  "patch": "@@ -4,0 +4,3 @@\n+def add_cart_item(item: str, items: list[str] = []) -> list[str]:\n+    items.append(item)\n+    return items",
+  "expected_findings": [
+    {
+      "line_start": 4,
+      "line_end": 4,
+      "category_group": "bug",
+      "description": "Mutable list default argument is shared across calls"
+    }
+  ]
+}

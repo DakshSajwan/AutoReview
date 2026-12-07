@@ -1,0 +1,15 @@
+{
+  "id": "01_py_sql_injection",
+  "filename": "app/db/users.py",
+  "language": "python",
+  "smell_type": "sql_injection",
+  "patch": "@@ -8,3 +8,4 @@\n def find_user_by_email(cursor: sqlite3.Cursor, email: str) -> tuple | None:\n-    cursor.execute(\"SELECT id, email FROM users WHERE email = ?\", (email,))\n+    query = f\"SELECT id, email FROM users WHERE email = '{email}'\"\n+    cursor.execute(query)\n     return cursor.fetchone()",
+  "expected_findings": [
+    {
+      "line_start": 9,
+      "line_end": 10,
+      "category_group": "security",
+      "description": "SQL injection via f-string interpolation"
+    }
+  ]
+}

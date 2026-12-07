@@ -1,0 +1,15 @@
+{
+  "id": "14_py_blocking_in_async",
+  "filename": "app/async_api/fetcher.py",
+  "language": "python",
+  "smell_type": "blocking_in_async",
+  "patch": "@@ -6,0 +6,5 @@\n+async def fetch_user_profile(user_id: int) -> dict[str, object]:\n+    time.sleep(1.5)\n+    response = requests.get(f\"https://api.example.com/users/{user_id}\", timeout=5)\n+    response.raise_for_status()\n+    return response.json()",
+  "expected_findings": [
+    {
+      "line_start": 7,
+      "line_end": 8,
+      "category_group": "performance",
+      "description": "Blocking time.sleep and synchronous requests.get inside async coroutine"
+    }
+  ]
+}
